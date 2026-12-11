@@ -41,7 +41,12 @@ private:
     inline static auto nterp_clinit_stub_ = "ExecuteNterpWithClinitImpl"_sym.as<void()>;
 
     inline static auto GetOptimizedCodeFor_ =
-            "_ZN3art15instrumentationL19GetOptimizedCodeForEPNS_9ArtMethodE"_sym.as<void *(ArtMethod *)>;
+        "_ZN3art15instrumentation15Instrumentation19GetOptimizedCodeForEPNS_9ArtMethodE"_sym
+            .as<void *(ArtMethod *)>;
+
+    inline static auto GetOptimizedCodeForL_ =
+        "_ZN3art15instrumentationL19GetOptimizedCodeForEPNS_9ArtMethodE"_sym
+            .as<void *(ArtMethod *)>;
 
     inline static auto GetRuntimeQuickGenericJniStub_=
             "_ZNK3art11ClassLinker29GetRuntimeQuickGenericJniStubEv"_sym.as<void *(ClassLinker::*)()>;
@@ -57,43 +62,43 @@ private:
     inline static auto RegisterNativeThread_ =
         "_ZN3art6mirror9ArtMethod14RegisterNativeEPNS_6ThreadEPKvb"_sym.hook->*[]
         <MemBackup auto backup>
-        (ClassLinker *thiz, ArtMethod *method, Thread *thread, const void *native_method, bool is_fast) static -> void {
-            return backup(thiz, MayGetBackup(method), thread, native_method, is_fast);
+        (ArtMethod *method, Thread *thread, const void *native_method, bool is_fast) static -> void {
+            return backup(MayGetBackup(method), thread, native_method, is_fast);
         };
 
     inline static auto UnregisterNativeThread_ =
         "_ZN3art6mirror9ArtMethod16UnregisterNativeEPNS_6ThreadE"_sym.hook->*[]
         <MemBackup auto backup>
-        (ClassLinker *thiz, ArtMethod *method, Thread *thread) static -> void {
-            return backup(thiz, MayGetBackup(method), thread);
+        (ArtMethod *method, Thread *thread) static -> void {
+            return backup(MayGetBackup(method), thread);
         };
 
     inline static auto RegisterNativeFast_ =
         "_ZN3art9ArtMethod14RegisterNativeEPKvb"_sym.hook->*[]
         <MemBackup auto backup>
-        (ClassLinker *thiz, ArtMethod *method, const void *native_method, bool is_fast) static -> void {
-            return backup(thiz, MayGetBackup(method), native_method, is_fast);
+        (ArtMethod *method, const void *native_method, bool is_fast) static -> void {
+            return backup(MayGetBackup(method), native_method, is_fast);
         };
 
-    inline static auto UnregisterNativeFast_ =
-        "_ZN3art9ArtMethod16UnregisterNativeEv"_sym.hook->*[]
+    inline static auto RegisterNativeFastWithReturn_ =
+        "_ZN3art9ArtMethod14RegisterNativeEPKvb"_sym.hook->*[]
         <MemBackup auto backup>
-        (ClassLinker *thiz, ArtMethod *method) static -> void{
-            return backup(thiz, MayGetBackup(method));
+        (ArtMethod *method, const void *native_method, bool is_fast) static -> const void * {
+            return backup(MayGetBackup(method), native_method, is_fast);
         };
 
     inline static auto RegisterNative_ =
         "_ZN3art9ArtMethod14RegisterNativeEPKv"_sym.hook->*[]
         <MemBackup auto backup>
-        (ClassLinker *thiz, ArtMethod *method, const void *native_method) static -> const void * {
-            return backup(thiz, MayGetBackup(method), native_method);
+        (ArtMethod *method, const void *native_method) static -> const void * {
+            return backup(MayGetBackup(method), native_method);
         };
 
     inline static auto UnregisterNative_ =
         "_ZN3art9ArtMethod16UnregisterNativeEv"_sym.hook->*[]
         <MemBackup auto backup>
-        (ClassLinker *thiz, ArtMethod *method) static -> const void * {
-            return backup(thiz, MayGetBackup(method));
+        (ArtMethod *method) static -> void {
+            return backup(MayGetBackup(method));
         };
 
     inline static auto RegisterNativeClassLinker_ =
@@ -106,7 +111,7 @@ private:
     inline static auto UnregisterNativeClassLinker_ =
         "_ZN3art11ClassLinker16UnregisterNativeEPNS_6ThreadEPNS_9ArtMethodE"_sym.hook->*[]
         <MemBackup auto backup>
-        (ClassLinker *thiz, Thread *self, ArtMethod *method) static -> const void * {
+        (ClassLinker *thiz, Thread *self, ArtMethod *method) static -> void {
             return backup(thiz, self, MayGetBackup(method));
         };
 
@@ -189,10 +194,13 @@ public:
             LOGW("FixupStaticTrampolines not hooked");
         }
 
-        if (!handler(RegisterNativeClassLinker_, RegisterNative_, RegisterNativeFast_,
-                          RegisterNativeThread_) ||
-            !handler(UnregisterNativeClassLinker_, UnregisterNative_, UnregisterNativeFast_,
-                          UnregisterNativeThread_)) {
+        auto register_native_hooked =
+            sdk_int >= __ANDROID_API_O__ && sdk_int < __ANDROID_API_P__
+                ? handler(RegisterNativeFastWithReturn_)
+                : handler(RegisterNativeClassLinker_, RegisterNative_, RegisterNativeFast_,
+                          RegisterNativeThread_);
+        if (!register_native_hooked ||
+            !handler(UnregisterNativeClassLinker_, UnregisterNative_, UnregisterNativeThread_)) {
             return false;
         }
 
@@ -206,7 +214,7 @@ public:
         }
 
         if (!handler(SetEntryPointsToInterpreter_)) [[likely]] {
-            if (handler(GetOptimizedCodeFor_, true)) [[likely]] {
+            if (handler(GetOptimizedCodeFor_, GetOptimizedCodeForL_, true)) [[likely]] {
                 auto obj = JNI_FindClass(env, "java/lang/Object");
                 if (!obj) {
                     return false;
@@ -220,7 +228,9 @@ public:
                 JavaDebuggableGuard guard;
                 // just in case
                 dummy->SetNonNative();
-                art_quick_to_interpreter_bridge_ = GetOptimizedCodeFor_(dummy.get());
+                art_quick_to_interpreter_bridge_ = GetOptimizedCodeFor_
+                                                       ? GetOptimizedCodeFor_(dummy.get())
+                                                       : GetOptimizedCodeForL_(dummy.get());
             } else if (!handler(art_quick_to_interpreter_bridge_)) [[unlikely]] {
                 return false;
             }
