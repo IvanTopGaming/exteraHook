@@ -316,7 +316,9 @@ public:
         } else if (sdk_int >= __ANDROID_API_S__) {
             kAccPreCompiled = 0x00800000;
         }
-        if (sdk_int < __ANDROID_API_Q__) kAccFastInterpreterToInterpreterInvoke = 0;
+        if (sdk_int < __ANDROID_API_Q__ || sdk_int >= __ANDROID_API_T__) {
+            kAccFastInterpreterToInterpreterInvoke = 0;
+        }
         if (sdk_int < __ANDROID_API_O__) kAccIntrinsic = 0;
 
         if (sdk_int >= __ANDROID_API_P__ && !handler(SetNotIntrinsic_)) {
