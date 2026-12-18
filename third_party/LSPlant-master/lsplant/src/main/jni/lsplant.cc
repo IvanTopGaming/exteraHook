@@ -331,6 +331,13 @@ bool InitNative(JNIEnv *env, const HookHandler &handler) {
     return true;
 }
 
+std::string GetUniqueName(const std::string &existing_name, std::string_view name) {
+    if (existing_name == name) [[unlikely]] {
+        return existing_name + "_";
+    }
+    return std::string{name};
+}
+
 std::tuple<jclass, jfieldID, jmethodID, jmethodID> BuildDex(JNIEnv *env, jobject class_loader,
                                                             std::string_view shorty, bool is_static,
                                                             std::string_view method_name,
@@ -366,9 +373,10 @@ std::tuple<jclass, jfieldID, jmethodID, jmethodID> BuildDex(JNIEnv *env, jobject
                              .access_flags(dex::kAccStatic)
                              .Encode();
 
-    auto hook_builder{cbuilder.CreateMethod(
-        generated_method_name == "{target}"sv ? method_name.data() : generated_method_name,
-        Prototype{return_type, parameter_types})};
+    auto hook_method_name =
+        generated_method_name == "{target}"sv ? std::string{method_name} : generated_method_name;
+    auto hook_builder{
+        cbuilder.CreateMethod(hook_method_name, Prototype{return_type, parameter_types})};
     // allocate tmp first because of wide
     auto tmp{hook_builder.AllocRegister()};
     hook_builder.BuildConst(tmp, static_cast<int>(parameter_types.size()));
@@ -404,7 +412,8 @@ std::tuple<jclass, jfieldID, jmethodID, jmethodID> BuildDex(JNIEnv *env, jobject
     }
     auto *hook_method = hook_builder.Encode();
 
-    auto backup_builder{cbuilder.CreateMethod("backup", Prototype{return_type, parameter_types})};
+    auto backup_builder{cbuilder.CreateMethod(GetUniqueName(hook_method_name, "backup"),
+                                              Prototype{return_type, parameter_types})};
     if (return_type == TypeDescriptor::Void) {
         backup_builder.BuildReturn();
     } else if (return_type.is_wide()) {

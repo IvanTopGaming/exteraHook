@@ -26,6 +26,11 @@ Changes, by date:
   hooks.
 - 2026-11-12: entry retargeting, compilable twins of original methods, and tracking of inlining into
   them (`art/runtime/jit/jit_code_cache.cxx`).
+- 2026-12-11: cherry-picked upstream critical fixes: keep `kAccMemorySharedMethod` intact on API 33+,
+  support 32-bit and Android 17 `JniIdManager::EncodeGenericId` (with `TrivialHandle` ABI), fix
+  `RegisterNative`/`UnregisterNative` hook signatures on API 24–27, resolve
+  `Instrumentation::GetOptimizedCodeFor`, handle `"backup"` method name collision in `BuildDex`,
+  initialize `CloseGuard` for legacy synthetic `DexFile` on pre-O, and set `kOptimized` on API 37+.
 - DexBuilder's `include/slicer/hash_table.h` inserts outside `SLICER_CHECK`, which is empty in
   release builds.
 

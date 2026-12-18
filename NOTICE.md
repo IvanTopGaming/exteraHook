@@ -8,7 +8,7 @@ found at the path listed.
 | [LSPlant](https://github.com/LSPosed/LSPlant) | LSPosed | `third_party/LSPlant-master` | LGPL-3.0, `third_party/LSPlant-master/LICENSE` | Yes, see [EXTERAHOOK_CHANGES.md](third_party/LSPlant-master/EXTERAHOOK_CHANGES.md) |
 | DexBuilder | LSPosed | `third_party/LSPlant-master/lsplant/src/main/jni/external/dex_builder` | LGPL-3.0, `LICENSE` in that directory | Yes, `include/slicer/hash_table.h` |
 | [parallel-hashmap](https://github.com/greg7mdp/parallel-hashmap) | Gregory Popovitch | `.../dex_builder/external/parallel_hashmap` | Apache-2.0, `LICENSE` in that directory | No |
-| [ShadowHook](https://github.com/bytedance/android-inline-hook) 2.0.1 | ByteDance Inc. | `third_party/shadowhook` | MIT, `third_party/shadowhook/LICENSE` | Build script only |
+| [ShadowHook](https://github.com/bytedance/android-inline-hook) 2.0.1 | ByteDance Inc. | `third_party/shadowhook` | MIT, `third_party/shadowhook/LICENSE` | Build script + upstream fixes through `5a37217` (PR #121, #126, #129) |
 | [xDL](https://github.com/hexhacking/xDL) | HexHacking Team | `third_party/shadowhook/src/main/cpp/third_party/xdl` | MIT, `LICENSE` in that directory | No |
 | [Linux Syscall Support](https://chromium.googlesource.com/linux-syscall-support) | Google Inc. | `third_party/shadowhook/src/main/cpp/third_party/lss` | BSD-3-Clause, `LICENSE` in that directory | No |
 | slicer, from AOSP `android-12.0.0_r1` | The Android Open Source Project | `hook-core/src/main/cpp/third_party/slicer` | Apache-2.0, `LICENSE` in that directory | Yes, `instrumentation.cc` |
